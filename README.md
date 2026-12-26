@@ -1,27 +1,148 @@
-# Finlano Assurance — v0.7.0
+# Finlano Assurance
 
-A hardened local, synthetic-data evaluation release of an agentic internal-audit workspace for a fictional global payments company. It includes the complete frontend and backend, the prebuilt UI, the read-only source data, audit controls, persistent workflow state, and tests.
+**Human-governed agentic AI for risk-based internal auditing in financial infrastructure.**
 
-## Frozen demonstration
+[![Verify](https://github.com/harshithkatta04-blip/Finlano-Assurance/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/harshithkatta04-blip/Finlano-Assurance/actions/workflows/ci.yml)
+![Evaluation](https://img.shields.io/badge/release-v0.7.0%20evaluation-574be0)
+![Data](https://img.shields.io/badge/data-synthetic%20only-167b65)
 
-Start with **DEMO-START-HERE.md** for the five-role walkthrough. The optional profiles and independent witness controls remain intact; the application is unchanged from the verified v0.7.0 release.
+[Live evaluation demo](https://halves-moonlit-awaken.ngrok-free.dev) · [Architecture](#architecture) · [Workflow](#audit-workflow) · [Evidence](#evaluation-evidence) · [Run locally](#run-locally) · [Security](SECURITY.md)
 
-## Start on Windows
+## Why Finlano?
 
-1. Extract the entire ZIP into a new folder. Do not run the script from inside the ZIP.
-2. Open the extracted folder in PowerShell. Confirm that `requirements.txt`, `backend`, `frontend` and `Start-Finlano.ps1` are visible at this level.
-3. Install Python 3.12 if needed, and run:
+Internal audit teams must reconcile large volumes of evidence, assess control exceptions, apply the correct policy, and coordinate independent reviews while operating within limited human capacity. Unrestricted AI decisions introduce additional confidentiality and accountability risks.
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\Start-Finlano.ps1
-   ```
+Finlano combines natural-language investigation, bounded AI planning, read-only deterministic control execution, policy-aware evidence classification, and human approval workflows. It is designed for a fictional global payments organization and uses synthetic evidence. It does not process live payments or replace an auditor's professional judgment.
 
-4. On first startup, the terminal prints a randomly generated local reviewer password and the provisioned accounts. Save the password securely. It is not in the public UI.
-5. Open http://127.0.0.1:8000 in your browser, select Sign in and use the private reviewer guide. Leave PowerShell open while reviewing. Ctrl+C stops the server.
+**Current status:** a working, remotely accessible evaluation MVP. The live demonstration is hosted on a single development machine and is available when its backend, database, tunnel and relevant model services are running. Request evaluation credentials privately from the maintainer. The link is not a production service or an availability commitment.
 
-First startup requires an internet connection for Python dependencies. Node.js is not required to run the shipped UI. Existing account passwords and audit state are preserved on restart.
+## Product capabilities
 
-## Linux / macOS or manual start
+- Natural-language Audit Copilot with private and external inference routes and an explicit validated control catalog.
+- Nine control families, including segregation of duties, vendor assurance, missing data-processing agreements, administrator MFA, incident reporting, regulatory filings, retention, and referential integrity.
+- Read-only evidence evaluation, explicit policy-backed candidates versus observations, record-level drill-down and structured exports.
+- Risk-based engagement planning, scoped testing, independent report review, release, and remediation verification.
+- Quarterly capacity tracking: reserved versus actual human effort and unspent capacity; separate automated execution measurements.
+- Role-specific dashboards, guided suggestions, persistent acknowledged drafts, session-expiry sign-in recovery, and contextual follow-ups within the current investigation.
+- Durable execution queue, bounded retries, operational status, correlation IDs, worker health and activity history.
+
+## Hybrid AI: demonstrated in the application
+
+| Generic catalog request — external route | Internal investigation — private route |
+| --- | --- |
+| ![Actual cloud-route audit result](docs/screenshots/hybrid-cloud.webp) | ![Actual private-route audit result](docs/screenshots/hybrid-private.webp) |
+| “Check vendor maker checker” | “Investigate vendor maker checker for our internal review” |
+
+Both demonstrated routes returned a validated control plan. The deterministic control engine checked 250 synthetic vendor approval records and returned the same six policy-backed candidates. No finding was formally released by either model. Screenshots are from the running evaluation, not design mockups.
+
+### Routing contract
+
+| Request or condition | Handling |
+| --- | --- |
+| Exact, allowlisted generic catalog request | External Gemini-compatible planner, only when synthetic mode and external routing are explicitly enabled; payload contains fixed approved control identifiers/labels, not raw audit queries or database evidence. |
+| Supported internal-context query | Private Ollama planner, using the locally demonstrated Qwen2.5 3B model. The private endpoint can receive query text. |
+| Restricted pattern | Deterministic handling or rejection; no automatic transmission to an external provider. |
+| Unsupported or ambiguous request | Clarification instead of arbitrary tool execution. |
+| Provider failure or invalid plan | Bounded deterministic fallback where supported; no automatic private-to-cloud failover. |
+
+The rule engine, not the model, determines matching records and policy applicability. The planner can request only validated supported controls; it does not execute arbitrary SQL or authorize workflow decisions. The external route is optional and disabled by default. This deliberately narrow routing policy is not a general-purpose confidential-data classifier.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    U["Role-based React workspace"] --> A["FastAPI: authentication, authorization and validation"]
+    A --> R["Bounded query router / agent orchestration"]
+    R --> C["Exact generic catalog allowlist"]
+    R --> P["Private Ollama planner"]
+    R --> F["Deterministic fallback / clarification"]
+    C --> G["External Gemini-compatible planner"]
+    G --> V["Validate allowed control plan"]
+    P --> V
+    F --> V
+    V --> E["Deterministic read-only control engine"]
+    E --> S[("Synthetic evidence snapshot — SQLite")]
+    E --> B["Policy resolution and evidence assembly"]
+    B --> A
+    A --> W["Human-governed workflow and durable jobs"]
+    W --> D[("PostgreSQL workflow state / local SQLite option")]
+```
+
+The diagram is a logical view of the evaluation architecture, not a claim of distributed infrastructure. External model calls require network access and provider quota. Private inference runs on the deployment host, not on each reviewer's device. Its local execution does not make the entire remotely accessed application offline-capable.
+
+### Technology
+
+| Layer | Technology |
+| --- | --- |
+| Interface | React, TypeScript, Vite, Three.js |
+| API and orchestration | Python, FastAPI, LangGraph |
+| Private AI | Ollama, Qwen2.5 3B (demonstrated configuration) |
+| External AI | Gemini through its configured OpenAI-compatible endpoint |
+| Evidence and workflow state | Read-only SQLite source snapshot; PostgreSQL or local SQLite workflow state |
+| Evaluation deployment | Dockerized PostgreSQL, local application and Ollama, HTTPS ngrok tunnel |
+| Quality checks | Python unittest, TypeScript/Vite build, Playwright, synthetic benchmark and crash-recovery drill, GitHub Actions |
+
+## Audit workflow
+
+```mermaid
+flowchart LR
+    A["Plan and authorize scope"] --> B["Reserve human capacity"]
+    B --> C["Run authorized controls"]
+    C --> D["Independent lead review"]
+    D -->|Rework| C
+    D -->|Accepted| E["CAE release"]
+    E --> F["Business remediation"]
+    F --> G["Independent witness"]
+    G --> H["Lead verifies closure"]
+```
+
+| Core role | Accountability |
+| --- | --- |
+| Chief Audit Executive (CAE) | Authorizes engagement scope and resources; approves release of independently reviewed reports. |
+| Junior Auditor | Explores risks, performs authorized controls, documents evidence and records actual effort. |
+| Lead Auditor | Independently reviews work, returns insufficient evidence, recommends acceptance and verifies closure. |
+| Business Manager | Proposes remediation; a distinct authorized witness confirms it. |
+| Platform Administrator | Monitors operational health without audit-evidence access or audit approval authority. |
+
+Additional compliance and executive oversight capabilities support extended governance scenarios. Routine control tests within previously approved scope do not each need a new CAE approval. Exploratory queries do not consume formal engagement allocations, but they are not free in operational terms. Actual human time is recorded when work occurs, even if evidence is returned for rework. Authorization reserves capacity; review does not magically erase cost. Automated runtime is measured separately. Remediation in the synthetic demo does not modify its historical source snapshot.
+
+## Evaluation evidence
+
+These are documented local QA observations, not results from a customer environment.
+
+| Test | Recorded outcome |
+| --- | --- |
+| Seeded synthetic anomaly benchmark | 93 expected, 93 detected; no false positives/negatives against the supplied seeded labels |
+| Clean synthetic comparison dataset | 0 detections |
+| Policy resolution | 41 policy-backed candidates and 52 observations; 0 invalid policy citations in benchmark |
+| Deterministic benchmark runtime | 89.82 ms for the recorded local control benchmark; excludes live LLM latency |
+| Forced worker/web process restart | One committed test after two attempts; no duplicate human charge |
+| Local HTTP smoke test | 100 successful requests, concurrency 10, p95 155.8 ms |
+| End-to-end human workflow | Documented local browser QA across authorization, testing, review, release and remediation |
+| Private and external model routes | Maintainer demonstrated both with matching vendor-control outputs on synthetic data |
+| Remote evaluation | Maintainer demonstrated login and model routing on the single-host demo |
+
+Reproduce the baseline using [benchmark results](docs/benchmark-results.json), [release QA](docs/FINAL-RELEASE-QA.md), and the tests in this repository. The earlier release QA predates live-model and remote deployment setup; it records the local evaluation only. The CI badge reports the current workflow status, not a guarantee that every deployment is healthy.
+
+## Run locally
+
+Requirements: Python 3.12, Node.js 24 (used by CI), npm. Docker, Ollama and an external API key are optional for the local deterministic evaluation.
+
+From a fresh clone:
+
+```powershell
+git clone https://github.com/harshithkatta04-blip/Finlano-Assurance.git
+cd Finlano-Assurance
+cd frontend
+npm ci
+npm run build
+cd ..
+powershell -ExecutionPolicy Bypass -File .\Start-Finlano.ps1
+```
+
+Open http://127.0.0.1:8000. Store generated local reviewer credentials privately. Existing credentials and persisted workflow state should be retained on subsequent startups. Do not expose bootstrap output or passwords in screenshots.
+
+For Linux/macOS, build the frontend as above and then, from the project root:
 
 ```bash
 python3.12 -m venv .venv
@@ -31,43 +152,52 @@ python -m backend.bootstrap
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-## Enterprise evaluation upgrades
-- Separate Platform Administrator workspace; only operational metadata, not audit evidence or approvals.
-- Durable audit execution queue with bounded retries, database leases, stable request keys and persisted job status.
-- Database/source-aware readiness, separate liveness, sanitized request correlation IDs, bounded process metrics, worker heartbeats.
-- Verified SQLite snapshots and safe restore to a different path; optional enrolled TOTP MFA with encrypted seeds and replay rejection.
-- See OPERATIONS-RUNBOOK.md and CTO-DEMO-GUIDE.md for operational review, limitations and pilot gates.
+### Optional model configuration
 
-## Prior workflow refinements retained
+The default deterministic mode works without either LLM. For a fresh synthetic local evaluation, copy `.env.example` to `.env` if it does not exist. Never overwrite an existing deployment's environment or secrets. Install Ollama, then pull `qwen2.5:3b`. With Ollama running locally, configure these example values (not a complete deployment environment):
 
-- Server-side validation rejects obvious keyboard noise, placeholders, unrelated decision notes, blank values and bad input; client hints mirror the checks.
-- Confirmation before cancellation, report release, independent approval and policy changes. Cancellation also requires a server-side confirmation field.
-- Account-scoped database drafts for planning, effort, decisions, query text and remediation. Wait for **Draft saved**; reload restores the same workspace and saved text. During a save the page warns before leaving. A network interruption before acknowledgment may lose the latest unsaved edit. Drafts are not stored in browser local storage. Copilot response history is not persisted.
-- Guided editable planning suggestions and note templates, with explicit deterministic/model-assisted labeling. Human reviewers still validate evidence and own decisions.
-- Interactive dashboard metrics, scope-aware severity/status charts, capacity warning and working drill-downs.
-
-## Optional upgrade from v0.4.0
-
-Extract this archive into a new folder. For a clean evaluation, do not copy the old runtime database. To retain existing local history, stop both applications, back up the old folder, copy its `runtime` directory and private `.env` into this release, and then run the launcher. New tables are created at startup. Existing audit records (including cancelled engagements or bad historical notes) are not silently rewritten. Migration with a real existing Windows state has not been tested; keep the backup.
-
-## Review
-
-Read **REVIEWER-GUIDE.md** privately before the presentation. The guide contains role IDs, complete test journeys, and expected outcomes. Do not share the reviewer password or project archive with a public audience.
-
-## Developer notes
-
-To modify the UI, run `cd frontend`, `npm ci`, and `npm run build` using Node.js 22+; restart the backend if required. The server serves the bundled build, not the source files. Run backend tests from the project root:
-
-```bash
-python -m unittest discover -s tests -p test_system.py -v
+```dotenv
+SYNTHETIC_DEMO=true
+LLM_MODE=hybrid
+PRIVATE_LLM_URL=http://127.0.0.1:11434/v1
+PRIVATE_LLM_MODEL=qwen2.5:3b
+HYBRID_CLOUD_FOR_CATALOG=true
+EXTERNAL_LLM_ENABLED=true
+CLOUD_LLM_URL=https://generativelanguage.googleapis.com/v1beta/openai
+CLOUD_LLM_MODEL=your-approved-model-id
+CLOUD_LLM_KEY=your-private-api-key
 ```
 
-Browser tests require Playwright and a fresh disposable local state. On Windows, optional `Verify-Finlano.ps1` installs Playwright/Chromium and executes the regression suite against a disposable DB. Run it in a new PowerShell window with no server on port 8789. See source for environment variables. The default LLM mode is disabled: supported natural-language queries use a deterministic catalog router. Optional private-model and restricted external-model configuration appears in **.env.example**. Never enable external models for confidential inputs.
+Replace placeholders only in the private server environment. Set remote HTTPS cookie configuration appropriately; do not disable secure cookies on an HTTPS deployment to work around a login problem. For private-only operation, disable external inference and set the private mode. The approved external model must be available for the holder's API account; free quotas and model availability can change. Never put real financial or personal data into this evaluation, even in private mode.
 
-For model configuration and controlled remote evaluation, see **DEPLOYMENT-READINESS.md**.
+### Verification
 
-## Scope and limitations
+From the project root, with Python dependencies installed:
 
-No public deployment has been made. This release supports local synthetic-data evaluation only. Real customer data is expressly unsupported. Production onboarding still requires independent security testing, identity integration, data classification and isolation, source connector validation, recovery and operations testing, and organizational approvals. Optional live LLM inference and Docker/PostgreSQL deployment are not certified by this release. No regulatory compliance certification is claimed. Local default state is SQLite; the historical source snapshot is not changed by remediation. Proof is a structured proposal/witness workflow, not a live source-system change.
+```bash
+python -m unittest discover -s tests -p 'test_*.py' -v
+```
 
-The architecture documents under docs describe the inherited design and implementation; they may use the former project name. Some synthetic policy/source records retain their original identifiers. This preserves evidence and benchmark reproducibility.
+For full local Windows verification (including browser integration), use `Verify-Finlano.ps1` in a disposable test environment. Do not run crash drills against the shared live demo.
+
+## Security and operations
+
+- Synthetic evaluation boundary; authenticated role-based access enforced server-side.
+- Explicit external routing allowlist with minimized provider payload, no raw evidence sharing, and no cross-provider fallback.
+- Distinct roles and accounts for independent review; administrators restricted to operational functions.
+- Durable job state and documented recovery; local backup/restore and forced restart evidence.
+- Public landing page with credential-gated workspace. The maintainer configured HTTPS tunneling and request rate limits for the current demo; this is not a substitute for production perimeter defense.
+
+See [SECURITY.md](SECURITY.md), [deployment readiness](DEPLOYMENT-READINESS.md), [operations runbook](OPERATIONS-RUNBOOK.md), and [CTO demo guide](CTO-DEMO-GUIDE.md). Historical documents may describe earlier local-only release conditions.
+
+## Roadmap toward an enterprise pilot
+
+- [ ] Independent security assessment and threat modeling; validate end-to-end egress rules and secret rotation.
+- [ ] Enterprise SSO, identity lifecycle, environment isolation and customer-specific policy/source connectors.
+- [ ] Dedicated infrastructure, PostgreSQL backup and restore drill, external monitoring and staffed incident response.
+- [ ] Target-workload load, failover and recovery tests with agreed availability and capacity objectives.
+- [ ] Customer-approved inference/data governance and measured auditor productivity study.
+
+No real customer data is supported, no enterprise SLA is offered, and no regulatory certification or production readiness sign-off is claimed. The current release is a technical evaluation intended to support a controlled pilot discussion.
+
+See [CHANGELOG.md](CHANGELOG.md) for the evaluation history.
