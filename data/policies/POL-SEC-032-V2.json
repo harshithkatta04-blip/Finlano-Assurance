@@ -1,0 +1,10 @@
+{
+  "doc_id": "POL-SEC-032-V2",
+  "policy_id": "POL-SEC-V2",
+  "domain": "privacy",
+  "title": "NexaPay Data Privacy & Cybersecurity Standard \u2014 Clause 32 (V2)",
+  "version": "V2",
+  "status": "active",
+  "effective_date": "2026-07-01",
+  "content": "[V2 - ACTIVE] Data Privacy & Cybersecurity Clause 32: All Critical/High security incidents MUST be reported to CERT-In within 6 hours. Admin access requires MFA enabled at all times."
+}

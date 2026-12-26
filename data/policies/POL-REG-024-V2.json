@@ -1,0 +1,10 @@
+{
+  "doc_id": "POL-REG-024-V2",
+  "policy_id": "POL-REG-V2",
+  "domain": "regulatory",
+  "title": "NexaPay Regulatory & Reporting Standard \u2014 Clause 24 (V2)",
+  "version": "V2",
+  "status": "active",
+  "effective_date": "2026-07-01",
+  "content": "[V2 - ACTIVE] Regulatory & Reporting Clause 24: All regulatory filings require independent maker-checker review before submission. AML-flagged transactions require verified 5-year PMLA retention."
+}

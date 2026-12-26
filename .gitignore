@@ -1,0 +1,24 @@
+
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+runtime/
+*.pem
+*.key
+*.log
+
+# Generated frontend
+frontend/node_modules/
+frontend/dist/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Archives
+*.zip
+'@ | Add-Content .gitignore

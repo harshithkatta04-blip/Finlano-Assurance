@@ -1,0 +1,10 @@
+{
+  "doc_id": "POL-VRM-011-V2",
+  "policy_id": "POL-VRM-V2",
+  "domain": "vendor",
+  "title": "NexaPay Vendor Risk Management Standard \u2014 Clause 11 (V2)",
+  "version": "V2",
+  "status": "active",
+  "effective_date": "2026-07-01",
+  "content": "[V2 - ACTIVE] Vendor Risk Management Clause 11: Creator and approver of any vendor record MUST be two distinct employees (Segregation of Duties). Critical vendors require an active SOC 2 report."
+}

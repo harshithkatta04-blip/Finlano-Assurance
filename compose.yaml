@@ -1,0 +1,31 @@
+services:
+  app:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://nexapay:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/nexapay
+      SYNTHETIC_DEMO: "true"
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: nexapay
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: nexapay
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexapay"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+volumes:
+  pgdata:

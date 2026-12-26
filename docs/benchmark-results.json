@@ -1,0 +1,67 @@
+{
+  "scope": "Seeded synthetic anomaly detection, not real-world compliance accuracy",
+  "expected": 93,
+  "predicted": 93,
+  "tp": 93,
+  "fp": 0,
+  "fn": 0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0,
+  "clean_twin_detections": 0,
+  "policy_backed": 41,
+  "observations": 52,
+  "active_v2_documents": 180,
+  "invalid_policy_citations": 0,
+  "source_unchanged": true,
+  "elapsed_ms": 89.82,
+  "false_positive_keys": [],
+  "false_negative_keys": [],
+  "control_counts": [
+    {
+      "control": "vendor_sod",
+      "checks": 250,
+      "violations": 6
+    },
+    {
+      "control": "soc2",
+      "checks": 250,
+      "violations": 4
+    },
+    {
+      "control": "dpa",
+      "checks": 250,
+      "violations": 4
+    },
+    {
+      "control": "mfa",
+      "checks": 10000,
+      "violations": 25
+    },
+    {
+      "control": "incident",
+      "checks": 180,
+      "violations": 8
+    },
+    {
+      "control": "filing_sod",
+      "checks": 128,
+      "violations": 4
+    },
+    {
+      "control": "late_filing",
+      "checks": 128,
+      "violations": 5
+    },
+    {
+      "control": "retention",
+      "checks": 15000,
+      "violations": 25
+    },
+    {
+      "control": "foreign_keys",
+      "checks": 17089,
+      "violations": 12
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+# Isolated runtime. Pre-stage approved model weights before starting.
+services:
+  app:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://nexapay:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/nexapay
+      LLM_MODE: private
+      EXTERNAL_LLM_ENABLED: "false"
+      PRIVATE_LLM_URL: http://ollama:11434/v1
+      SYNTHETIC_DEMO: "true"
+    ports:
+      - "127.0.0.1:8000:8000"
+    networks: [isolated]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: nexapay
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: nexapay
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [isolated]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexapay"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+  ollama:
+    image: ollama/ollama:latest
+    volumes: [modeldata:/root/.ollama]
+    networks: [isolated]
+networks:
+  isolated:
+    internal: true
+volumes:
+  pgdata:
+  modeldata:
+    name: nexapay_approved_models

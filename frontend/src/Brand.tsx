@@ -1,0 +1,1 @@
+export default function Brand(){return <div className="brand" aria-label="Finlano Assurance"><div className="brand-mark finryva-mark" aria-hidden="true"><i/><i/><i/></div><div><strong>finlano<span>.</span></strong><small>ASSURANCE</small></div></div>}
