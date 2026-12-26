@@ -15,11 +15,32 @@ with sync_playwright() as p:
     page.on('dialog',on_dialog)
     page.on('pageerror',lambda e:failures.append(str(e)))
     def login(eid):
-        page.goto(URL+'/#login')
+        page.goto(URL + '/#login')
+
+        roles = {
+            'E-1304': 'chief_audit_executive',
+            'E-0010': 'junior_auditor',
+            'E-0006': 'lead_auditor',
+            'E-0005': 'compliance_officer',
+            'E-2002': 'executive',
+            'E-9000': 'platform_admin'
+        }
+
+        page.get_by_label('Role', exact=True).select_option(
+            roles.get(eid, 'business_manager')
+        )
+
         page.get_by_label('Employee ID').fill(eid)
-        page.get_by_label('Password',exact=True).fill(PWD)
-        page.get_by_role('button',name='Sign in',exact=True).click()
-        expect(page.get_by_role('button',name='Sign out')).to_be_visible()
+
+        page.get_by_label('Password', exact=True).fill(PWD)
+
+        page.get_by_role(
+            'button', name='Sign in', exact=True
+        ).click()
+
+        expect(
+            page.get_by_role('button', name='Sign out')
+        ).to_be_visible()
     def logout():page.get_by_role('button',name='Sign out').click()
     def workspace():
         page.get_by_role('button',name='Engagements',exact=True).click()

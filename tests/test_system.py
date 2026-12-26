@@ -62,6 +62,58 @@ class SystemTests(unittest.TestCase):
         self.assertEqual(c.post('/api/login',json={'id':'E-0010','password':PWD}).status_code,200)
         self.assertEqual(c.get('/api/me').json()['role'],'junior_auditor')
         self.assertEqual(c.post('/api/logout').status_code,200);self.assertEqual(c.get('/api/me').status_code,401)
+    def test_requested_role_cannot_elevate_access(self):
+        c = self.client()
+
+        data = {
+            'id': 'E-0010',
+            'password': PWD
+        }
+
+        for wrong_role in (
+            'chief_audit_executive',
+            'platform_admin',
+            'lead_auditor'
+        ):
+            r = c.post(
+                '/api/login',
+                json={**data, 'role': wrong_role}
+            )
+
+            self.assertEqual(r.status_code, 401)
+
+            self.assertNotIn(
+                'finlano_session', r.cookies
+            )
+
+            self.assertEqual(
+                c.get('/api/me').status_code, 401
+            )
+
+        self.assertEqual(
+            c.post(
+                '/api/login',
+                json={**data, 'role': 'unknown'}
+            ).status_code,
+            422
+        )
+
+        r = c.post(
+            '/api/login',
+            json={**data, 'role': 'junior_auditor'}
+        )
+
+        self.assertEqual(r.status_code, 200, r.text)
+
+        self.assertEqual(
+            c.get('/api/me').json()['role'],
+            'junior_auditor'
+        )
+
+        self.assertEqual(
+            c.get('/api/operations').status_code,
+            403
+        )
     def test_full_lifecycle_and_scope(self):
         cae=self.client('E-1304');jr=self.client('E-0010');lead=self.client('E-0006');mgr=self.client('E-0004');wit=self.client('E-WITNESS');sec=self.client('E-0002');cco=self.client('E-0005');other=self.client('E-JUNIOR2');otherlead=self.client('E-LEAD2');executive=self.client('E-2002')
         decision=self.decision
