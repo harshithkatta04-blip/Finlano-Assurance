@@ -68,6 +68,7 @@ def data(d,e,summary=False):
     m,p=usage(d,e['id']);out={k:v for k,v in e.items() if k not in ('report','approved_ids','comment')}
     out.update(junior_name=d.execute('SELECT name FROM users WHERE id=?',(e['junior'],)).fetchone()['name'],lead_name=d.execute('SELECT name FROM users WHERE id=?',(e['lead'],)).fetchone()['name'],controls=json.loads(e['controls']),actual_minutes=m,actual_paise=p,reserved_minutes=max(0,e['estimate_minutes']-m) if e['status'] in ACTIVE else 0,reserved_paise=max(0,e['estimate_paise']-p) if e['status'] in ACTIVE else 0)
     tests=d.execute('SELECT * FROM engagement_tests WHERE engagement=? ORDER BY created,id',(e['id'],)).fetchall()
+    out['pending_requests']=d.execute("SELECT COUNT(*) AS n FROM engagement_requests WHERE engagement=? AND status='pending'",(e['id'],)).fetchone()['n']
     out.update(completed_controls=sorted({k for t in tests for k in json.loads(t['controls'])}),compute_ms=sum(t['compute_ms'] for t in tests),test_count=len(tests),priority_alerts=d.execute('SELECT COUNT(*) AS n FROM audit_alerts WHERE engagement=?',(e['id'],)).fetchone()['n'])
     if not summary:
         out.update(report=json.loads(e['report']) if e['report'] else None,approved_ids=json.loads(e['approved_ids']),comment=e['comment'],tests=[{**dict(t),'controls':json.loads(t['controls']),'report':json.loads(t['report'])} for t in tests],effort=[dict(t) for t in d.execute('SELECT * FROM effort WHERE engagement=? ORDER BY created,id',(e['id'],)).fetchall()],alerts=[dict(t) for t in d.execute('SELECT * FROM audit_alerts WHERE engagement=? ORDER BY created',(e['id'],)).fetchall()])
@@ -140,7 +141,7 @@ def estimate(eid:str,x:Estimate,a=Depends(actor)):
         e=get(d,eid,a);m,p=usage(d,eid);b=resources(d)
         if e['status'] not in ACTIVE:fail('Only authorized open engagements can be amended.')
         if x.estimate_minutes<m or x.estimate_rupees*100<p:fail('Estimate cannot be lower than actual effort.')
-        if x.estimate_minutes-e['estimate_minutes']>b['available_minutes'] or x.estimate_rupees*100-e['estimate_paise']>b['available_paise']:fail('Insufficient unallocated resources.')
+        if max(0,x.estimate_minutes-m)-max(0,e['estimate_minutes']-m)>max(0,b['available_minutes']) or max(0,x.estimate_rupees*100-p)-max(0,e['estimate_paise']-p)>max(0,b['available_paise']):fail('Insufficient unallocated resources.')
         d.execute('UPDATE engagements SET estimate_minutes=?,estimate_paise=? WHERE id=?',(x.estimate_minutes,x.estimate_rupees*100,eid));event(d,a,'resource_amended',eid,x.model_dump())
     return {'ok':True}
 @router.post('/{eid}/effort')
@@ -200,6 +201,8 @@ def submit(eid:str,x:Decision,a=Depends(actor)):
         e=get(d,eid,a)
         if d.execute("SELECT id FROM audit_jobs WHERE engagement=? AND status IN ('queued','running')",(eid,)).fetchone():fail("Wait for pending tests before submitting.")
         if not x.approve or e['status'] not in ('active','returned'):fail('Only editable tested engagements can be submitted.')
+        from .change_requests import clear_for_handoff
+        clear_for_handoff(d,e)
         latest={}
         for t in d.execute('SELECT * FROM engagement_tests WHERE engagement=? ORDER BY created,id',(eid,)).fetchall():
             report=json.loads(t['report'])
@@ -216,6 +219,8 @@ def review(eid:str,x:Review,a=Depends(actor)):
     with state(True) as d:
         e=get(d,eid,a)
         if e['status']!='pending_review' or a['id']==e['junior']:fail('Independent review of submitted report required.')
+        from .change_requests import clear_for_handoff
+        if x.approve:clear_for_handoff(d,e)
         report=json.loads(e['report']);eligible={f['id'] for f in report['findings'] if f['policy']}
         if len(set(x.approved_ids))!=len(x.approved_ids) or not set(x.approved_ids)<=eligible:fail('Only policy-backed candidates can be accepted.',422)
         status='reviewed' if x.approve else 'returned'
@@ -229,6 +234,8 @@ def release(eid:str,x:Decision,a=Depends(actor)):
         if e['status']!='reviewed':fail('Lead review required before release.')
         if not x.approve:
             d.execute("UPDATE engagements SET status='returned',comment=? WHERE id=?",(x.comment,eid));event(d,a,'gate1_release_returned',eid,x.model_dump());return {'status':'returned'}
+        from .change_requests import clear_for_handoff
+        clear_for_handoff(d,e)
         fs=json.loads(e['report'])['findings'];selected=set(json.loads(e['approved_ids']));current=docs(d)
         for f in fs:
             if f['id'] in selected and f['policy']['doc_id'] not in current:fail('Policy status changed. Return and rerun the affected control.')
@@ -249,5 +256,7 @@ def cancel(eid:str,x:Cancel,a=Depends(actor)):
     with state(True) as d:
         e=get(d,eid,a)
         if not x.approve or e['status'] not in ('proposed',*ACTIVE):fail('Only unreleased engagements can be cancelled.')
+        from .change_requests import pending
+        if pending(d,eid):fail('Resolve pending change requests before cancelling.')
         d.execute("UPDATE engagements SET status='cancelled',comment=? WHERE id=?",(x.comment,eid));event(d,a,'engagement_cancelled',eid,x.model_dump())
     return {'status':'cancelled'}

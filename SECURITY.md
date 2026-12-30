@@ -2,11 +2,11 @@
 
 ## Evaluation boundary
 
-Finlano Assurance v0.7.0 is a synthetic-data technical evaluation. Do not upload, query, or import actual payment, cardholder, customer, employee, vendor, or confidential business records. An internet-accessible sign-in screen does not make the application approved for real customer data.
+Finlano Assurance is a synthetic-data technical evaluation. Do not upload, query, or import actual payment, cardholder, customer, employee, vendor, or confidential business records. An internet-accessible sign-in screen does not make the application approved for real customer data.
 
 ## Model and data boundaries
 
-- External inference is opt-in and only permitted for explicitly allowlisted generic catalog requests in the synthetic evaluation. The external planner receives fixed control identifiers/labels, not raw audit queries or record evidence.
+- External inference is opt-in and only permitted for exact public educational topics in the synthetic evaluation. The external model receives a canonical, server-defined public topic label, not original audit queries, internal control plans, or record evidence. All audit execution remains local.
 - Private inference can receive audit query text; its privacy depends on where the model server is hosted and how access, logs, storage and egress are controlled.
 - Unsupported queries require clarification; validated controls execute locally using bounded read-only evidence access. Provider failure does not authorize a private-to-cloud fallback.
 - Neither model can independently release an audit report or approve remediation.
