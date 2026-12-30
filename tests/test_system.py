@@ -241,21 +241,66 @@ class SystemTests(unittest.TestCase):
         self.assertEqual(cco.patch('/api/policies/POL-VRM-001-V2',json={'status':'superseded'}).status_code,200)
         self.assertEqual(run_controls(['vendor_sod'])['policy_count'],0)
     def test_gateway_mocked_outbound(self):
-        with patch.object(cfg,'MODE','cloud'),patch.dict(os.environ,{'EXTERNAL_LLM_ENABLED':'true','CLOUD_LLM_KEY':'fake-test-key','CLOUD_LLM_MODEL':'test-model'}):
-            with patch('backend.agent.httpx.Client') as Client:
-                mock=Client.return_value.__enter__.return_value;mock.post.return_value.json.return_value={'choices':[{'message':{'content':'{"tools":["mfa"]}'}}]}
-                selected,route,_=model_plan(['mfa'],'Investigate administrator access','E-0010')
-                self.assertEqual(route,'cloud');self.assertEqual(selected,['mfa'])
-                body=mock.post.call_args.kwargs['json'];payload=json.loads(body['messages'][1]['content'])
-                self.assertEqual(set(payload),{'eligible_controls'});self.assertNotIn('Investigate',dumps(body));self.assertNotIn('E-0010',dumps(body))
+        from backend.education import answer
+        with patch.object(cfg,'MODE','hybrid'),patch.dict(os.environ,{'EXTERNAL_LLM_ENABLED':'true','HYBRID_CLOUD_FOR_CATALOG':'true','CLOUD_LLM_KEY':'fake-test-key','CLOUD_LLM_MODEL':'test-model'}):
+            with patch('backend.education.httpx.Client') as Client:
+                mock=Client.return_value.__enter__.return_value
+                mock.post.return_value.json.return_value={'choices':[{'message':{'content':'Multi-factor authentication uses independent factors.'}}]}
+                result=answer('What is MFA?','E-0010')
+                self.assertEqual(result['route'],'cloud')
+                body=mock.post.call_args.kwargs['json']
+                self.assertNotIn('E-0010',dumps(body))
+                self.assertNotIn('What is MFA?',dumps(body))
                 mock.reset_mock()
-                _,route,_=model_plan(['mfa'],'admin E-1024 password=confidential','E-0010');self.assertEqual(route,'deterministic');mock.post.assert_not_called()
-                mock.post.return_value.json.return_value={'choices':[{'message':{'content':'{"tools":["delete_db"]}'}}]}
+                self.assertIsNone(answer('What is MFA for employee E-0010?','E-0010'))
+                self.assertEqual(model_plan(['mfa'],'Check admin MFA','E-0010')[1],'deterministic')
+                mock.post.assert_not_called()
+                mock.post.return_value.json.return_value={'choices':[{'message':{'content':'{"tools":["mfa"]}'}}]}
+                self.assertEqual(model_plan(['mfa'],'Investigate administrator access','E-0010')[1],'private')
+                self.assertIn('127.0.0.1',mock.post.call_args.args[0])
+                mock.reset_mock()
+                self.assertEqual(model_plan(['mfa'],'admin E-1024 password=confidential','E-0010')[1],'deterministic')
+                mock.post.assert_not_called()
+                mock.post.side_effect=OSError('offline')
                 self.assertEqual(model_plan(['mfa'],'admin access','E-0010')[1],'deterministic')
-        with patch.object(cfg,'MODE','private'),patch('backend.agent.httpx.Client') as Client:
-            Client.return_value.__enter__.return_value.post.side_effect=OSError('offline')
-            self.assertEqual(model_plan(['mfa'],'admin access','E-0010')[1],'deterministic')
-            self.assertEqual(Client.return_value.__enter__.return_value.post.call_count,1)
+                self.assertEqual(mock.post.call_count,1)
+            with patch.object(cfg,'SYNTHETIC',False),patch('backend.education.httpx.Client') as Client:
+                self.assertEqual(answer('What is MFA?','E-0010')['route'],'deterministic')
+                Client.assert_not_called()
+
+    def test_change_request_lifecycle(self):
+        cae=self.client('E-1304');jr=self.client('E-0010');lead=self.client('E-0006');other=self.client('E-JUNIOR2')
+        p=self.plan(cae,['mfa'],minutes=60,cost=500)
+        self.assertEqual(cae.post(p+'/gate0',json=self.decision).status_code,200)
+        q=p+'/requests'
+        payload={'request_key':uuid.uuid4().hex,'kind':'resources','extra_minutes':60,'worked_minutes':10,'reason':'Additional evidence validation requires audit effort.'}
+        r=jr.post(q,json=payload);self.assertEqual(r.status_code,200,r.text)
+        self.assertEqual(jr.post(q,json=payload).status_code,200)
+        self.assertEqual(cae.get(p).json()['actual_minutes'],10)
+        form='/api/drafts/change:'+p.rsplit('/',1)[1]
+        values={'kind':'resources','minutes':60,'worked':10,'reason':payload['reason']}
+        self.assertEqual(jr.put(form,json={'owner':'E-0010','values':values}).status_code,200)
+        self.assertEqual(jr.get(form).json()['values'],values)
+        self.assertEqual(other.get(form).status_code,404)
+
+        self.assertEqual(other.get(q).status_code,404)
+        decision={'approve':True,'comment':'Approve partial allocation for evidence review.','approved_minutes':30}
+        url=q+'/'+payload['request_key']+'/decide'
+        self.assertEqual(lead.post(url,json=decision).status_code,403)
+        r=cae.post(url,json=decision);self.assertEqual(r.status_code,200,r.text);self.assertEqual(r.json()['status'],'partial')
+        self.assertEqual(cae.get(p).json()['estimate_minutes'],90)
+        self.assertEqual(cae.post(url,json=decision).status_code,409)
+        scope={'request_key':uuid.uuid4().hex,'kind':'scope','controls':['vendor_sod'],'reason':'Additional vendor control evidence requires scope extension.'}
+        self.assertEqual(jr.post(q,json=scope).status_code,200)
+        self.assertEqual(jr.post(p+'/submit',json=self.decision).status_code,409)
+        self.assertEqual(cae.post(q+'/'+scope['request_key']+'/decide',json=self.decision).status_code,200)
+        self.assertEqual(set(jr.get(p).json()['controls']),{'mfa','vendor_sod'})
+        swap={'request_key':uuid.uuid4().hex,'kind':'reassignment','assignment':'junior','reason':'Audit workload requires an independent staffing replacement.'}
+        self.assertEqual(jr.post(q,json=swap).status_code,200)
+        self.assertEqual(cae.post(q+'/'+swap['request_key']+'/decide',json={**self.decision,'replacement':'E-JUNIOR2'}).status_code,200)
+        self.assertEqual(jr.get(p).status_code,404)
+        self.assertEqual(other.get(p).json()['status'],'returned')
+
     def test_policy_query_and_persistence(self):
         jr=self.client('E-0010')
         hit=jr.post('/api/copilot',json={'query':'Explain the admin MFA policy'}).json()

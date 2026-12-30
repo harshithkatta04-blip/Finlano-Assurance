@@ -26,20 +26,18 @@ Finlano combines natural-language investigation, bounded AI planning, read-only 
 - Role-specific dashboards, guided suggestions, persistent acknowledged drafts, session-expiry sign-in recovery, and contextual follow-ups within the current investigation.
 - Durable execution queue, bounded retries, operational status, correlation IDs, worker health and activity history.
 
-## Hybrid AI: demonstrated in the application
+## Hybrid AI and resource governance
 
-| Generic catalog request — external route | Internal investigation — private route |
-| --- | --- |
-| ![Actual cloud-route audit result](docs/screenshots/hybrid-cloud.webp) | ![Actual private-route audit result](docs/screenshots/hybrid-private.webp) |
-| “Check vendor maker checker” | “Investigate vendor maker checker for our internal review” |
+This release separates internal investigations from general education. Earlier demo screenshots showing cloud planning for internal catalog checks are historical, not the current routing behavior.
 
-Both demonstrated routes returned a validated control plan. The deterministic control engine checked 250 synthetic vendor approval records and returned the same six policy-backed candidates. No finding was formally released by either model. Screenshots are from the running evaluation, not design mockups.
+Auditors request extra time, new controls or staffing changes from an open engagement. The CAE approves, partially approves (time), or declines with a recorded reason. Estimated resources are reserved only upon authorization; unlogged actual work, explicitly reported in an extension request, is recorded regardless of approval. Pending requests and unreconciled overruns block formal handoff. Scope or staffing changes return work for re-review. The request panel shows utilization and warning thresholds at 75%, 90% and 100%.
 
 ### Routing contract
 
 | Request or condition | Handling |
 | --- | --- |
-| Exact, allowlisted generic catalog request | External Gemini-compatible planner, only when synthetic mode and external routing are explicitly enabled; payload contains fixed approved control identifiers/labels, not raw audit queries or database evidence. |
+| Exact supported control check | Local deterministic execution; no model request. |
+| Exact public educational question (e.g. “What is MFA?”) | External Gemini-compatible explanation, only with synthetic mode and explicit external opt-in. Sends a canonical public topic only, not the original prompt, policy, records or counts. |
 | Supported internal-context query | Private Ollama planner, using the locally demonstrated Qwen2.5 3B model. The private endpoint can receive query text. |
 | Restricted pattern | Deterministic handling or rejection; no automatic transmission to an external provider. |
 | Unsupported or ambiguous request | Clarification instead of arbitrary tool execution. |
@@ -53,12 +51,13 @@ The rule engine, not the model, determines matching records and policy applicabi
 flowchart TD
     U["Role-based React workspace"] --> A["FastAPI: authentication, authorization and validation"]
     A --> R["Bounded query router / agent orchestration"]
-    R --> C["Exact generic catalog allowlist"]
+    R --> C["Exact public education allowlist"]
+    R --> E["Deterministic read-only control engine"]
     R --> P["Private Ollama planner"]
     R --> F["Deterministic fallback / clarification"]
-    C --> G["External Gemini-compatible planner"]
-    G --> V["Validate allowed control plan"]
-    P --> V
+    C --> G["External Gemini-compatible explanation"]
+    G --> A
+    P --> V["Validate allowed control plan"]
     F --> V
     V --> E["Deterministic read-only control engine"]
     E --> S[("Synthetic evidence snapshot — SQLite")]
@@ -119,7 +118,7 @@ These are documented local QA observations, not results from a customer environm
 | Forced worker/web process restart | One committed test after two attempts; no duplicate human charge |
 | Local HTTP smoke test | 100 successful requests, concurrency 10, p95 155.8 ms |
 | End-to-end human workflow | Documented local browser QA across authorization, testing, review, release and remediation |
-| Private and external model routes | Maintainer demonstrated both with matching vendor-control outputs on synthetic data |
+| Private and external model routes | Earlier demo demonstrated both routes; current release separates public education from local audit execution |
 | Remote evaluation | Maintainer demonstrated login and model routing on the single-host demo |
 
 Reproduce the baseline using [benchmark results](docs/benchmark-results.json), [release QA](docs/FINAL-RELEASE-QA.md), and the tests in this repository. The earlier release QA predates live-model and remote deployment setup; it records the local evaluation only. The CI badge reports the current workflow status, not a guarantee that every deployment is healthy.

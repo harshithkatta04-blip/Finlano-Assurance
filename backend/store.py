@@ -54,8 +54,9 @@ def initialize():
         from .engagements import SCHEMA as ENGAGEMENT_SCHEMA
         from .jobs import SCHEMA as JOB_SCHEMA
         from .mfa import SCHEMA as MFA_SCHEMA
+        from .change_requests import SCHEMA as REQUEST_SCHEMA
         # Users must precede foreign-key references (PostgreSQL).
-        for sql in [SCHEMA[1],SCHEMA[0]]+SCHEMA[2:]+ENGAGEMENT_SCHEMA+JOB_SCHEMA+MFA_SCHEMA:d.execute(sql)
+        for sql in [SCHEMA[1],SCHEMA[0]]+SCHEMA[2:]+ENGAGEMENT_SCHEMA+JOB_SCHEMA+MFA_SCHEMA+REQUEST_SCHEMA:d.execute(sql)
         d.execute('INSERT INTO budget VALUES(?,?,?) ON CONFLICT(quarter) DO NOTHING',(cfg.QUARTER,576,288000))
         if not d.pg:
             d.execute("CREATE TRIGGER IF NOT EXISTS events_no_update BEFORE UPDATE ON events BEGIN SELECT RAISE(ABORT,'append only'); END")

@@ -13,7 +13,7 @@ class Draft(BaseModel):
 def authorize(form,a):
     allowed={'plan':('chief_audit_executive',),'engagement':('chief_audit_executive','junior_auditor','lead_auditor'),
              'ticket':('business_manager','lead_auditor'),'review':('business_manager','lead_auditor','compliance_officer'),
-             'copilot':('lead_auditor','junior_auditor')}
+             'copilot':('lead_auditor','junior_auditor'),'change':('chief_audit_executive','lead_auditor','junior_auditor')}
     prefix=form.split(':')[0]
     if not re.fullmatch(r'[a-z]+(?::[A-Za-z0-9_-]{1,50}){0,2}',form) or prefix not in allowed:raise HTTPException(422,'Invalid draft form.')
     role(a,*allowed[prefix])
@@ -23,7 +23,7 @@ def authorize(form,a):
         return prefix
     if len(parts)!=(3 if prefix=='review' else 2):raise HTTPException(422,'Invalid draft form.')
     with state() as d:
-        if prefix=='engagement':
+        if prefix in ('engagement','change'):
             e=d.execute('SELECT junior,lead FROM engagements WHERE id=?',(parts[1],)).fetchone()
             if not e or (a['role']=='junior_auditor' and e['junior']!=a['id']) or (a['role']=='lead_auditor' and e['lead']!=a['id']):raise HTTPException(404,'Engagement not found.')
         elif prefix=='review' and parts[2]=='waiver':
@@ -42,6 +42,7 @@ SHAPES={
  'ticket':{'value':str,'summary':str,'expiry':str,'waiver':bool},
  'review':{'comment':str},
  'copilot':{'query':str},
+ 'change':{'kind':str,'minutes':int,'worked':int,'controls':list,'assignment':str,'reason':str,'key':str,'comment':str,'approved':int,'replacement':str},
 }
 def check_shape(prefix,values):
     shape=SHAPES[prefix]
