@@ -29,6 +29,8 @@ async def lifespan(app):
 app=FastAPI(title='Finlano Assurance',version='0.7.0',lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url=None)
 from .engagements import router as engagement_router,resources
 app.include_router(engagement_router)
+from .change_requests import router as request_router
+app.include_router(request_router)
 from .drafts import router as draft_router
 app.include_router(draft_router)
 from .jobs import router as jobs_router
@@ -160,6 +162,9 @@ def overview(a=Depends(actor)):
 def investigate(x:Query,a=Depends(actor)):
     role(a,'junior_auditor','lead_auditor')
     from .agent import candidates
+    from .education import answer
+    education=answer(x.query,a['id'])
+    if education is not None:return education
     from .validation import meaningful
     if not candidates(x.query):
         try:meaningful(x.query,3)

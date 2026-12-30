@@ -36,8 +36,7 @@ def sensitive(query):
     return bool(re.search(r'(?i)\b(?:password|api[ _-]?key|secret|card number|bank account|ssn|ignore (?:all|previous)|system prompt)\b|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\b(?:\d[ -]?){12,19}\b|\bE-\d{4}\b',query))
 def log_route(actor,route,result,fields):
     with state(True) as d:d.execute('INSERT INTO security_events VALUES(?,?,?,?,?,?)',(uuid.uuid4().hex,actor,route,result,dumps(fields),now()))
-# Explicit, generic catalog phrases only. Any additional free-text context stays
-# on the private route (subject to the restricted-pattern screen).
+# Exact check commands skip inference. Other recognized audit intents may use private planning.
 PUBLIC_CATALOG_QUERIES={
     'check vendor maker checker':'vendor_sod',
     'check expired soc 2':'soc2',
@@ -62,29 +61,22 @@ def model_plan(candidate,query,actor):
     mode=cfg.MODE
     if sensitive(query):
         log_route(actor,'blocked','restricted-pattern',[]);return candidate,'deterministic','Sensitive input blocked from model; only recognized controls may run.'
-    if mode not in ('cloud','private','hybrid'):
-        log_route(actor,'deterministic','disabled',[]);return candidate,'deterministic','AI model not configured; rule-based planning only.'
-    # All external requests contain only fixed public catalog labels; never original text, records, policy text or counts.
-    # Hybrid defaults to private; no fallback from private to cloud.
-    route='private' if mode in ('private','hybrid') else 'cloud'
-    if (mode=='hybrid' and cfg.SYNTHETIC
-            and os.getenv('HYBRID_CLOUD_FOR_CATALOG','false').lower()=='true'
-            and os.getenv('EXTERNAL_LLM_ENABLED','false').lower()=='true'
-            and public_catalog_request(candidate,query)):
-        route='cloud'
-    if route=='cloud' and (not cfg.SYNTHETIC or os.getenv('EXTERNAL_LLM_ENABLED','false').lower()!='true'):
-        log_route(actor,'blocked','cloud-disallowed',[]);return candidate,'deterministic','External inference disabled by policy.'
-    if route=='cloud' and not candidate:
-        log_route(actor,'blocked','no-allowlisted-intent',[]);return [],'deterministic','Choose a supported control or clarify the request.'
     if not candidate:
-        log_route(actor,'blocked','no-allowlisted-intent',[]);return [],'deterministic','Choose a supported control or clarify the request.'
+        log_route(actor,'deterministic','no-allowlisted-intent',[])
+        return [],'deterministic','Choose a supported control or clarify the request.'
+    if public_catalog_request(candidate,query):
+        log_route(actor,'deterministic','exact-control',[])
+        return candidate,'deterministic','Exact control matched; executed locally without an LLM.'
+    if mode not in ('private','hybrid'):
+        log_route(actor,'deterministic','private-unavailable',[])
+        return candidate,'deterministic','Private AI unavailable; recognized control planning stays local.'
+    route='private'
     allowed=candidate
-    payload={'eligible_controls':[{'id':k,'label':CATALOG[k][0]} for k in allowed]}
-    if route=='private':payload['query']=query
-    base=os.getenv('PRIVATE_LLM_URL','http://127.0.0.1:11434/v1') if route=='private' else os.getenv('CLOUD_LLM_URL','https://generativelanguage.googleapis.com/v1beta/openai')
-    model=os.getenv('PRIVATE_LLM_MODEL','qwen3:8b') if route=='private' else os.getenv('CLOUD_LLM_MODEL','')
-    key=os.getenv('CLOUD_LLM_KEY','') if route=='cloud' else os.getenv('PRIVATE_LLM_KEY','')
-    if not model or (route=='cloud' and not key):
+    payload={'eligible_controls':[{'id':k,'label':CATALOG[k][0]} for k in allowed],'query':query}
+    base=os.getenv('PRIVATE_LLM_URL','http://127.0.0.1:11434/v1')
+    model=os.getenv('PRIVATE_LLM_MODEL','qwen2.5:3b')
+    key=os.getenv('PRIVATE_LLM_KEY','')
+    if not model:
         log_route(actor,route,'not-configured',[]);return candidate,'deterministic','Model credentials unavailable; rule-based planning only.'
     try:
         with httpx.Client(timeout=25,follow_redirects=False,trust_env=False) as client:
